@@ -81,6 +81,25 @@ function ProjectDetailSkeleton() {
   );
 }
 
+function AuthBrandPanel() {
+  return (
+    <aside className="authBrandPanel">
+      <div className="authBrandLockup">
+        <img className="authLogo" src="/triovex-developers-logo.jpeg" alt="Triovex Developers" />
+        <span>TRIOVEX <b>LTD</b></span>
+      </div>
+      <div className="authBrandStatement">
+        <p className="authBrandEyebrow">A BETTER WAY TO GET STARTED</p>
+        <h2>Good projects begin with clarity.</h2>
+        <p>Shape the scope, discuss the budget, and keep every important decision in one place.</p>
+      </div>
+      <div className="authBrandFooter"><span aria-hidden="true">✓</span> Your idea, organized from day one</div>
+      <span className="authBrandOrb authBrandOrbOne" aria-hidden="true" />
+      <span className="authBrandOrb authBrandOrbTwo" aria-hidden="true" />
+    </aside>
+  );
+}
+
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -964,15 +983,17 @@ export default function App() {
   if (!user && location.pathname === '/verify-otp' && authChallenge) {
     return (
       <main className="auth">
-        <section className="panel authPanel otpPage">
-          <img className="otpBrandLogo" src="/triovex-developers-logo.jpeg" alt="" />
-          <div className="otpShield" aria-hidden="true">✓</div>
-          <p className="eyebrow">SECURE VERIFICATION</p>
-          <h1>{authChallenge.purpose === 'verify-email' ? 'Verify your email' : 'Confirm it’s you'}</h1>
-          <p className="muted">{authChallenge.purpose === 'verify-email' ? 'Verify your email to activate your Triovex Ltd account.' : 'Enter the one-time code to safely sign in to your account.'}</p>
-          {renderOtpVerificationForm()}
-          {error && <p className="error" role="alert">{error}</p>}
-        </section>
+        <div className="authLayout">
+          <AuthBrandPanel />
+          <section className="panel authPanel otpPage">
+            <div className="otpShield" aria-hidden="true">✓</div>
+            <p className="eyebrow">SECURE VERIFICATION</p>
+            <h1>{authChallenge.purpose === 'verify-email' ? 'Verify your email' : 'Confirm it’s you'}</h1>
+            <p className="muted">{authChallenge.purpose === 'verify-email' ? 'Verify your email to activate your Triovex Ltd account.' : 'Enter the one-time code to safely sign in to your account.'}</p>
+            {renderOtpVerificationForm()}
+            {error && <p className="error" role="alert">{error}</p>}
+          </section>
+        </div>
       </main>
     );
   }
@@ -980,30 +1001,32 @@ export default function App() {
   if (!user && location.pathname === '/register') {
     return (
       <main className="auth">
-        <section className="panel authPanel">
-          <img className="brandMark" src="/triovex-developers-logo.jpeg" alt="" />
-          <p className="eyebrow">TRIOVEX LTD</p>
-          <h1>{authChallenge ? (authChallenge.purpose === 'verify-email' ? 'Verify your email' : 'Verify your sign-in') : 'Create your account'}</h1>
-          <p className="muted">{authChallenge ? 'Enter the code we emailed you to continue.' : 'Set up a client account to start planning your idea.'}</p>
-          {authChallenge ? renderOtpVerificationForm() : (
-            <>
-              <form onSubmit={register}>
-                <label>Full name<input placeholder="Your name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required /></label>
-                <label>Email<input placeholder="you@example.com" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required /></label>
-                <label>Password
-                  <span className="passwordField">
-                    <input placeholder="At least 8 characters" type={passwordVisible ? 'text' : 'password'} autoComplete="new-password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} minLength="8" required />
-                    <button type="button" className="passwordToggle" aria-label={passwordVisible ? 'Hide password' : 'Show password'} aria-pressed={passwordVisible} onClick={() => setPasswordVisible(visible => !visible)}>{passwordVisible ? 'Hide' : 'Show'}</button>
-                  </span>
-                </label>
-                <button className="wideButton" disabled={authSubmitting}>{authSubmitting ? 'Sending code...' : 'Create account'}</button>
-              </form>
-              {authNotice && <p className="authNotice" role="status">{authNotice}</p>}
-              <p className="authSwitch">Already have an account? <Link to="/login">Sign in</Link></p>
-            </>
-          )}
-          {error && <p className="error" role="alert">{error}</p>}
-        </section>
+        <div className="authLayout">
+          <AuthBrandPanel />
+          <section className="panel authPanel">
+            <p className="eyebrow authFormEyebrow">{authChallenge ? 'SECURE VERIFICATION' : 'CREATE YOUR ACCOUNT'}</p>
+            <h1>{authChallenge ? (authChallenge.purpose === 'verify-email' ? 'Verify your email' : 'Verify your sign-in') : 'Create your account'}</h1>
+            <p className="muted">{authChallenge ? 'Enter the code we emailed you to continue.' : 'Set up a client account to start planning your idea.'}</p>
+            {authChallenge ? renderOtpVerificationForm() : (
+              <>
+                <form onSubmit={register}>
+                  <label>Full name<input placeholder="Your name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required /></label>
+                  <label>Email<input placeholder="you@example.com" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required /></label>
+                  <label>Password
+                    <span className="passwordField">
+                      <input placeholder="At least 8 characters" type={passwordVisible ? 'text' : 'password'} autoComplete="new-password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} minLength="8" required />
+                      <button type="button" className="passwordToggle" aria-label={passwordVisible ? 'Hide password' : 'Show password'} aria-pressed={passwordVisible} onClick={() => setPasswordVisible(visible => !visible)}>{passwordVisible ? 'Hide' : 'Show'}</button>
+                    </span>
+                  </label>
+                  <button className="wideButton" disabled={authSubmitting}>{authSubmitting ? 'Sending code...' : 'Create account'}</button>
+                </form>
+                {authNotice && <p className="authNotice" role="status">{authNotice}</p>}
+                <p className="authSwitch">Already have an account? <Link to="/login">Sign in</Link></p>
+              </>
+            )}
+            {error && <p className="error" role="alert">{error}</p>}
+          </section>
+        </div>
       </main>
     );
   }
@@ -1011,30 +1034,32 @@ export default function App() {
   if (!user) {
     return (
       <main className="auth">
-        <section className="panel authPanel">
-          <img className="brandMark" src="/triovex-developers-logo.jpeg" alt="" />
-          <p className="eyebrow">TRIOVEX LTD</p>
-          <h1>{authChallenge ? (authChallenge.purpose === 'verify-email' ? 'Verify your email' : 'Verify your sign-in') : 'Project Requirement Portal'}</h1>
-          <p className="muted">{authChallenge ? 'Enter the code we emailed you to continue.' : 'A clear place to shape, discuss, and track your next project.'}</p>
-          {!authChallenge && location.state?.notice && <p className="authNotice">{location.state.notice}</p>}
-          {authChallenge ? renderOtpVerificationForm() : (
-            <>
-              <form onSubmit={login}>
-                <label>Email<input placeholder="you@example.com" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required /></label>
-                <label>Password
-                  <span className="passwordField">
-                    <input placeholder="Enter your password" type={passwordVisible ? 'text' : 'password'} autoComplete="current-password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required />
-                    <button type="button" className="passwordToggle" aria-label={passwordVisible ? 'Hide password' : 'Show password'} aria-pressed={passwordVisible} onClick={() => setPasswordVisible(visible => !visible)}>{passwordVisible ? 'Hide' : 'Show'}</button>
-                  </span>
-                </label>
-                <button className="wideButton" disabled={authSubmitting}>{authSubmitting ? 'Sending code...' : 'Sign in'}</button>
-              </form>
-              {authNotice && <p className="authNotice" role="status">{authNotice}</p>}
-              <p className="authSwitch">New to Triovex Ltd? <Link to="/register">Create a client account</Link></p>
-            </>
-          )}
-          {error && <p className="error" role="alert">{error}</p>}
-        </section>
+        <div className="authLayout">
+          <AuthBrandPanel />
+          <section className="panel authPanel">
+            <p className="eyebrow authFormEyebrow">{authChallenge ? 'SECURE VERIFICATION' : 'WELCOME BACK'}</p>
+            <h1>{authChallenge ? (authChallenge.purpose === 'verify-email' ? 'Verify your email' : 'Verify your sign-in') : 'Sign in to your workspace'}</h1>
+            <p className="muted">{authChallenge ? 'Enter the code we emailed you to continue.' : 'Pick up where you left off and keep your project moving.'}</p>
+            {!authChallenge && location.state?.notice && <p className="authNotice">{location.state.notice}</p>}
+            {authChallenge ? renderOtpVerificationForm() : (
+              <>
+                <form onSubmit={login}>
+                  <label>Email<input placeholder="you@example.com" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required /></label>
+                  <label>Password
+                    <span className="passwordField">
+                      <input placeholder="Enter your password" type={passwordVisible ? 'text' : 'password'} autoComplete="current-password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required />
+                      <button type="button" className="passwordToggle" aria-label={passwordVisible ? 'Hide password' : 'Show password'} aria-pressed={passwordVisible} onClick={() => setPasswordVisible(visible => !visible)}>{passwordVisible ? 'Hide' : 'Show'}</button>
+                    </span>
+                  </label>
+                  <button className="wideButton" disabled={authSubmitting}>{authSubmitting ? 'Sending code...' : 'Sign in'} <span aria-hidden="true">→</span></button>
+                </form>
+                {authNotice && <p className="authNotice" role="status">{authNotice}</p>}
+                <p className="authSwitch">New to Triovex Ltd? <Link to="/register">Create a client account</Link></p>
+              </>
+            )}
+            {error && <p className="error" role="alert">{error}</p>}
+          </section>
+        </div>
       </main>
     );
   }
@@ -1044,7 +1069,7 @@ export default function App() {
       <header className="appHeader">
         <div className="brand">
           <img className="brandMark" src="/triovex-developers-logo.jpeg" alt="" />
-          <div><p className="eyebrow">TRIOVEX LTD</p><h1>Requirement Workspace</h1></div>
+          <div><p className="eyebrow">TRIOVEX LTD</p><h1><span className="brandDesktopTitle">Requirement Workspace</span><span className="brandMobileTitle">Workspace</span></h1></div>
         </div>
         <div className="user">
           <div className="profileMenuWrap" onPointerMove={resetProfileCloseTimer} onPointerDown={resetProfileCloseTimer} onFocusCapture={resetProfileCloseTimer} onKeyDown={resetProfileCloseTimer}>
