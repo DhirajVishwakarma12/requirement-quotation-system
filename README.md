@@ -1,19 +1,60 @@
-# Triovex Ltd Requirement & Quotation Management System
+# Triovex Ltd Requirement & Quotation Portal
 
-React + Node.js/Express + MongoDB + Nodemailer starter implementation.
+![Triovex Developers logo](frontend/public/triovex-developers-logo.jpeg)
+
+> A responsive workspace for clients and the Triovex Ltd team to define project requirements, negotiate budgets, track approved versions, assign developers, and deliver quotations.
+
+**Stack:** React 18 · Vite 6 · React Router 6 · Node.js · Express 4 · MongoDB · Mongoose · Nodemailer
+
+This repository contains the frontend and API for the portal. Clients register and submit ideas; admins coordinate requirements, budgets, assignments, and quotations; developers review assigned projects and collaborate through discussions.
 
 ## Contents
 
+- [Product overview](#product-overview)
+- [Features](#features)
 - [Roles and permissions](#roles-and-permissions)
 - [Open and navigate the UI](#open-and-navigate-the-ui)
-- [Client guide: create and refine an idea](#client-guide-create-and-refine-an-idea)
-- [Admin guide: plan, agree, and assign](#admin-guide-plan-agree-and-assign)
-- [Developer guide: review assigned work](#developer-guide-review-assigned-work)
-- [End-to-end project workflow](#end-to-end-project-workflow)
+- [Client guide](#client-guide-create-and-refine-an-idea)
+- [Admin guide](#admin-guide-plan-agree-and-assign)
+- [Developer guide](#developer-guide-review-assigned-work)
+- [End-to-end workflow](#end-to-end-project-workflow)
+- [Architecture](#architecture)
 - [Setup](#setup)
-- [Important API endpoints](#important-api-endpoints)
-- [Creating admin/developer accounts](#creating-admindeveloper-accounts)
-- [Notes before production](#notes-before-production)
+- [Configuration](#configuration)
+- [API reference](#api-reference)
+- [Data model](#data-model)
+- [Security and deployment](#security-and-deployment)
+- [Troubleshooting](#troubleshooting)
+- [Creating staff accounts](#creating-staff-accounts)
+- [Known limitations](#known-limitations)
+- [Development scripts](#development-scripts)
+
+## Product overview
+
+The portal keeps the project brief, active feature scope, budget negotiation, requirement history, team discussion, developer assignment, and quotation together in one role-aware workspace. Its workflow is designed to make decisions visible: offer confirmations are recorded, requirement snapshots are versioned, and quotations refer to a confirmed snapshot.
+
+### At a glance
+
+| Area | What it supports |
+|---|---|
+| Project intake | Client ideas, website type, scope level, feature suggestions, and initial budget offer |
+| Requirements | Active feature editing, soft removal, version snapshots, change tags, and version confirmation |
+| Budget | Client offer, admin counter offer, client re-counter offer, and two-party confirmation |
+| Delivery | Developer assignment and itemized quotation emails to the client and developer |
+| Collaboration | Project discussions shared by the client, admin, and assigned developer |
+| Access | Client ownership, admin-wide access, and developer assignment-based access |
+
+## Features
+
+- **Email-verified accounts:** Public registration creates client accounts. A six-digit code verifies the email address before the first session.
+- **Role-aware workspace:** Clients see their own ideas, admins see all projects, and developers see only assigned projects.
+- **Guided intake:** Basic, Medium, and Advanced scopes provide suggested features with descriptions; clients can select and submit an initial budget.
+- **Requirement lifecycle:** Admins add, edit, and remove active features. Saving creates a snapshot with added, modified, and removed tags; removed features remain in history.
+- **Budget negotiation:** Admins and clients exchange offers in turn. Both parties must confirm the same current offer before it is considered agreed.
+- **Quotation workflow:** Admins select a confirmed version, enter developer and other costs, and email separate copies to the client and assigned developer.
+- **Project discussion:** Authorized participants can send messages in the shared project workspace.
+- **Responsive interface:** Layouts adapt across phone, tablet, and desktop sizes, including the project list, forms, and information pages.
+- **Email status:** The admin sees whether the mail provider accepted each recipient; provider acceptance does not guarantee inbox delivery.
 
 ## Roles and permissions
 
@@ -21,7 +62,7 @@ React + Node.js/Express + MongoDB + Nodemailer starter implementation.
 - **Admin** — reviews all projects, negotiates budgets, edits project features, saves and confirms requirement versions, assigns a developer account, and sends a quotation to the client and assigned developer.
 - **Developer** — sees only projects assigned to that developer, reviews the project brief and saved requirement versions, and can send team discussion messages. Developers cannot edit requirements, confirm versions, negotiate the budget, or send quotations.
 
-Public registration creates client accounts only. Admin and developer accounts must be created through a trusted staff process; see [Creating admin/developer accounts](#creating-admindeveloper-accounts).
+Public registration creates client accounts only. Admin and developer accounts must be created through a trusted staff process; see [Creating staff accounts](#creating-staff-accounts).
 
 ## Open and navigate the UI
 
@@ -57,7 +98,7 @@ The workspace adapts to phone, tablet, and desktop screens. On a phone, the proj
 6. Confirm the requirement version that the quotation should cover. In **Quotation**, select a confirmed version, enter **Developer cost** and **Other costs**, and add any quotation notes. The total must be below the agreed budget when an agreed budget exists; it cannot equal the agreed budget.
 7. Select **Email quotation to client & developer**. The client email contains the project brief, client-submitted information, confirmed requirements, and costs. The developer receives a separate email with the same quotation details plus developer contact details; the client email does not disclose developer contact details. Review the inline error/status if delivery fails or is only partially accepted.
 
-The current interface provides developer assignment but does not include staff account creation. See [Creating admin/developer accounts](#creating-admindeveloper-accounts).
+The current interface provides developer assignment but does not include staff account creation. See [Creating staff accounts](#creating-staff-accounts).
 
 ## Developer guide: review assigned work
 
@@ -85,73 +126,286 @@ Client, admin, and assigned developer use the project discussion to coordinate
 
 The main UI sections are **Current features** (the live scope), **Budget discussion** (offers and confirmations), **Current version / History** (saved requirement snapshots), **Assign developer** and **Quotation** (admin-only controls), and **Discussion** (shared project messages). Only the current requirement version is expanded by default; use **History** to show previous versions.
 
+## Architecture
+
+```text
+Browser
+ React + Vite frontend
+ ├─ React Router UI
+ └─ Axios API client (cookie credentials)
+        │ /api
+        ▼
+ Express API
+ ├─ /api/auth     registration, OTP, sessions
+ └─ /api/projects projects, requirements, budgets, discussions, quotations
+        │
+        ├─ MongoDB via Mongoose
+        └─ SMTP/Gmail via Nodemailer
+```
+
+### Repository map
+
+| Path | Responsibility |
+|---|---|
+| `frontend/src/App.jsx` | Role-aware screens, forms, project workflows, and navigation |
+| `frontend/src/api/client.js` | Axios base URL, cookie credentials, and unauthorized-session event |
+| `frontend/src/style.css` | Shared components and responsive layouts |
+| `frontend/public/` | Static frontend assets, including the Triovex Developers logo |
+| `backend/server.js` | Express setup, CORS allowlist, route mounts, database startup, and error handling |
+| `backend/routes/` | HTTP methods, paths, authentication, and role gates |
+| `backend/controllers/` | Authentication, project, negotiation, versioning, and quotation logic |
+| `backend/models/` | Mongoose schemas for users, projects, features, versions, discussions, quotations, and revoked tokens |
+| `backend/middleware/auth.js` | JWT session validation and role authorization |
+| `backend/utils/mailer.js` | OTP/quotation email formatting and SMTP transport |
+
 ## Setup
 
-### Backend
+### Prerequisites
+
+- Node.js 18, 20, or 22+ and npm (Node.js 20 LTS recommended)
+- MongoDB (local or hosted)
+- An SMTP account for verification and quotation email
+
+### 1. Configure and run the backend
+
+From the repository root, configure the backend. In PowerShell:
+
+```powershell
+Set-Location backend
+npm install
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+macOS/Linux:
+
 ```bash
 cd backend
 npm install
-copy .env.example .env
+[ -f .env ] || cp .env.example .env
 ```
-Edit `.env`:
-- `MONGO_URI`: your MongoDB connection string
-- `JWT_SECRET`: long random secret
-- Gmail: set `EMAIL_USER` and `EMAIL_PASS` to a Gmail address and Google App Password (not your normal Gmail password).
-- Non-Gmail: remove `EMAIL_USER` / `EMAIL_PASS`, then set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, and `SMTP_PASS` to your provider's SMTP settings and credentials.
 
-Enable 2-Step Verification on the Gmail account and create an App Password. Legacy `SMTP_USER`/`SMTP_PASS` and lowercase `email_user`/`email_pass` variables are also supported.
+Edit `backend/.env` with the values described in [Configuration](#configuration). Never commit this file.
 
-New client registrations require email verification. Verified users sign in directly; unverified accounts receive a six-digit verification code when they sign in. Codes expire after 10 minutes, allow five attempts, and can be resent once per minute.
+Start the API from the `backend/` directory:
 
-Run:
 ```bash
 npm run dev
 ```
-API runs at `http://localhost:5000`.
 
-### Frontend
+The API listens on `http://localhost:5000` by default and exposes a health response at `/`.
+
+### 2. Install and run the frontend
+
+In a second terminal, from the repository root. PowerShell:
+
+```powershell
+Set-Location frontend
+npm install
+npm run dev
+```
+
+macOS/Linux:
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`.
 
-In development, Vite proxies `/api` requests to the backend at `http://localhost:5000`. For a separately hosted frontend and backend, set `VITE_API_URL` in the frontend deployment environment to the backend API base URL, including `/api`:
+Open `http://localhost:5173`. Vite proxies `/api` requests to the local backend at `http://localhost:5000`.
+
+### Configuration
+
+#### Backend environment
+
+| Variable | Required | Default / purpose |
+|---|---:|---|
+| `PORT` | No | API port; defaults to `5000` |
+| `MONGO_URI` | Yes | MongoDB connection string |
+| `JWT_SECRET` | Yes | Long, private random value used to sign sessions and HMAC OTP data |
+| `NODE_ENV` | No | Set to `production` in production to enable `Secure` auth cookies |
+| `EMAIL_USER`, `EMAIL_PASS` | For Gmail | Gmail address and Google App Password; do not use a normal account password |
+| `SMTP_HOST` | For non-Gmail SMTP | Selects a custom SMTP transport |
+| `SMTP_PORT` | No | Custom SMTP port; defaults to `587` |
+| `SMTP_SECURE` | No | Custom SMTP TLS mode; defaults to `true` when the port is `465`, otherwise `false` |
+| `SMTP_USER`, `SMTP_PASS` | For custom SMTP | Credentials for the configured SMTP provider |
+
+When `SMTP_HOST` is set, the mailer prefers `SMTP_USER`/`SMTP_PASS` and falls back to the `EMAIL_*` names. Without `SMTP_HOST`, it uses Gmail service mode and prefers `EMAIL_USER`/`EMAIL_PASS`. Legacy lowercase `email_user` and `email_pass` are also recognized.
+
+For Gmail, enable 2-Step Verification and create an App Password. Keep all mail and database credentials in the backend environment; frontend variables are public at build time.
+
+#### Frontend environment
+
+| Variable | Purpose |
+|---|---|
+| `VITE_API_URL` | API base URL, including `/api`. Defaults to same-origin `/api`; in local development, Vite proxies this to port `5000`. |
+
+For a separately hosted frontend and backend, set `VITE_API_URL` in the frontend build environment:
+
 ```env
 VITE_API_URL=https://your-backend-host.example/api
 ```
 
-## Important API endpoints
-- `POST /api/auth/register` — creates an unverified client account and emails a verification code
-- `POST /api/auth/login` — validates credentials; creates a session for verified users and emails a verification code to unverified users
-- `POST /api/auth/verify-otp` — verifies `{ "email": "...", "otp": "123456", "challengeToken": "..." }` and creates the auth session
-- `POST /api/auth/resend-otp` — resends a code using the active email and challenge token
-- `POST /api/auth/logout` — invalidates the current token and clears the auth cookie
-- `GET /api/projects` — role-filtered projects
-- `GET /api/projects/suggestions/:level` — project feature suggestions with helper descriptions by scope
-- `GET /api/projects/:id/budget-suggestions` — client-only suggested budget messages, tailored to the project's negotiation status
-- `POST /api/projects` — client creates a project with `websiteType`, `offerAmount`, `offerNotes`, and manually selected `selectedFeatures`
-- `PATCH /api/projects/:id/counter-offer` — admin submits or updates a counter offer (`{ "amount": 5000, "notes": "..." }`)
-- `PATCH /api/projects/:id/client-counter-offer` — client submits a re-counter offer
-- `POST /api/projects/:id/budget/confirm` — client or admin confirms the current amount; the deal is marked agreed once both have confirmed
-- `POST /api/projects/:id/features` — admin adds feature
-- `PATCH /api/projects/:id/features/:featureId` — admin modifies feature
-- `DELETE /api/projects/:id/features/:featureId` — admin marks feature removed (not physically deleted)
-- `POST /api/projects/:id/versions` — admin saves a version snapshot and automatic change tags
-- `POST /api/projects/:id/versions/:versionId/confirm` — admin confirms a version
-- `POST /api/projects/:id/quotation` — admin emails project details, client-submitted information, confirmed requirements, and developer/other cost line items to the client and assigned developer; total must be below the agreed budget when one exists. Optionally pass a confirmed `version` number to choose the requirement version.
-- `POST /api/projects/:id/developer` — admin assigns developer (`{ "developerId": "..." }`)
-- `GET /api/projects/developers` — admin lists users with the developer role for project assignment
+Restart Vite after changing its configuration or local environment. A production frontend must be rebuilt after changing `VITE_API_URL`.
 
-Logged-out tokens are stored as SHA-256 hashes in the `TokenBlacklist` collection until their expiry; MongoDB removes expired blacklist entries using a TTL index.
+## API reference
 
-## Creating admin/developer accounts
+The API is JSON-based. Project routes require a valid session cookie; the frontend Axios client sends cookies with requests. Role and project-ownership checks are enforced by the API in addition to the controls shown in the UI.
+
+`GET /` is a health check and returns `{ "message": "Requirement & Quotation API is running" }`.
+
+### Authentication
+
+| Method | Path | Access | Behavior / body |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Public | `{ "name": "...", "email": "...", "password": "..." }`. Creates a client account and starts email verification. Password must be at least 8 characters. |
+| `POST` | `/api/auth/login` | Public | `{ "email": "...", "password": "..." }`. Verified users receive a session cookie; unverified users receive a verification challenge. |
+| `POST` | `/api/auth/verify-otp` | Public | `{ "email": "...", "otp": "123456", "challengeToken": "..." }`. Verifies the active challenge and creates a session. |
+| `POST` | `/api/auth/resend-otp` | Public | `{ "email": "...", "challengeToken": "..." }`. Resends the code and rotates the challenge token. |
+| `GET` | `/api/auth/me` | Optional session | Returns `{ "user": ... }` for a valid session or `{ "user": null }` when signed out. |
+| `POST` | `/api/auth/logout` | Signed-in user | Revokes the current token and clears the session cookie. |
+
+Verification codes contain six digits, expire after 10 minutes, allow at most five attempts, and can be resent once per minute. The resend response provides a new challenge token; use the latest token for subsequent verification.
+
+### Projects and collaboration
+
+All routes below are mounted under `/api/projects`. Every endpoint requires a valid session; the table shows additional role and ownership restrictions.
+
+| Method | Path | Access | Behavior / body |
+|---|---|---|---|
+| `GET` | `/api/projects` | Any signed-in role | Admin gets all projects; clients get their own; developers get projects assigned to them. |
+| `GET` | `/api/projects/suggestions/:level` | Any signed-in role | Returns feature suggestions for `Basic`, `Medium`, or `Advanced`. |
+| `GET` | `/api/projects/developers` | Admin | Lists developer accounts for assignment. |
+| `GET` | `/api/projects/:id/budget-suggestions` | Owning client | Returns contextual message suggestions for the budget discussion. |
+| `POST` | `/api/projects` | Client | Creates an idea. Requires `title`, `level`, `websiteType`, `selectedFeatures` (one or more valid suggestions), and `offerAmount`; accepts `description` and `offerNotes`. |
+| `GET` | `/api/projects/:id` | Admin, owning client, assigned developer | Returns the project plus active features, version history, discussions, and quotation. |
+| `PATCH` | `/api/projects/:id/counter-offer` | Admin | `{ "amount": 5000, "notes": "..." }`. Sends or updates the admin counter offer when it is the admin’s turn. |
+| `PATCH` | `/api/projects/:id/client-counter-offer` | Owning client | `{ "amount": 4500, "notes": "..." }`. Sends a re-counter offer after an admin counter. |
+| `POST` | `/api/projects/:id/budget/confirm` | Admin or owning client | Confirms the current offer for that party. The deal is agreed only after both confirm. |
+| `POST` | `/api/projects/:id/developer` | Admin | `{ "developerId": "<user id>" }`. Assigns a user who has the developer role. |
+| `POST` | `/api/projects/:id/features` | Admin | `{ "title": "...", "description": "..." }`. Adds a requirement feature. |
+| `PATCH` | `/api/projects/:id/features/:featureId` | Admin | Accepts `title` and/or `description` to edit an active feature. |
+| `DELETE` | `/api/projects/:id/features/:featureId` | Admin | Marks the feature removed; it remains available to version history. |
+| `POST` | `/api/projects/:id/versions` | Admin | `{ "note": "..." }` (optional). Saves the active feature snapshot and change tags. |
+| `POST` | `/api/projects/:id/versions/:versionId/confirm` | Admin | Confirms a saved requirement version. |
+| `POST` | `/api/projects/:id/discussions` | Admin, owning client, assigned developer | `{ "message": "..." }`. Adds a message to the project discussion. |
+| `POST` | `/api/projects/:id/quotation` | Admin | `{ "version": 1, "items": [{ "description": "Development", "amount": 3000 }], "notes": "..." }`. Uses a confirmed version and requires an assigned developer. |
+
+Quotation totals must be below the agreed budget when a budget has been agreed. The client and developer receive separate messages; developer contact details are not included in the client’s copy. If one or more emails are rejected, the API reports a delivery error and records any accepted recipients.
+
+### Feature suggestion catalogue
+
+`GET /api/projects/suggestions/:level` returns the following names with descriptions. Suggestions help clients describe a scope; selecting one does not implement that product capability.
+
+| Level | Suggestions |
+|---|---|
+| **Basic** | User registration and login; Responsive user interface; Basic dashboard; Contact form; User profile management; Email notifications; File upload; Search and filtering; Data export; Admin panel |
+| **Medium** | Role-based access control; Admin dashboard; Search and filtering; Email notifications; Data reports; Team and permission management; Document management; Activity history; Calendar and scheduling; Payment processing; Automated workflows; Multi-language support |
+| **Advanced** | Payment gateway integration; Real-time notifications; Analytics dashboard; Audit logs; Third-party API integration; Advanced security; Live chat and collaboration; AI-powered recommendations; Multi-tenant architecture; Advanced reporting; Workflow automation; High-availability infrastructure; Single sign-on (SSO); Data warehouse integration |
+
+### Example project request
+
+Valid `level` values are `Basic`, `Medium`, and `Advanced`. Valid `websiteType` values are `Business website`, `E-commerce store`, `Portfolio`, `Landing page`, `Blog / publication`, `Education / e-learning`, `Community / membership`, `Booking / services`, `Web application`, and `Other`. The selected features must be titles returned by the suggestions endpoint for that level. Budget amounts must be finite and at least zero; offer notes are limited to 1,000 characters.
+
+```json
+{
+  "title": "Client booking portal",
+  "description": "Let customers request and manage appointments.",
+  "level": "Basic",
+  "websiteType": "Web application",
+  "selectedFeatures": ["Responsive user interface", "Contact form"],
+  "offerAmount": 5000,
+  "offerNotes": "Initial estimate; scope can be refined."
+}
+```
+
+### Common response codes
+
+| Status | Meaning |
+|---|---|
+| `200` / `201` | Request completed (or resource created) |
+| `400` | Invalid input or workflow precondition not met |
+| `401` | Missing/invalid session for a protected endpoint, or invalid login credentials |
+| `403` | Role or project-ownership check denied access |
+| `404` | Project, feature, developer, or version not found |
+| `409` | Workflow conflict, such as responding out of turn or an already-agreed budget |
+| `429` | OTP retry cooldown or attempt limit reached |
+| `500` | Unexpected server or database error |
+| `502` | One or more quotation emails were not accepted by the configured mail provider |
+
+Logged-out session tokens are stored as SHA-256 hashes in `TokenBlacklist` until expiry; MongoDB removes expired entries using a TTL index.
+
+## Data model
+
+| Collection | Purpose |
+|---|---|
+| `User` | Name, unique email, bcrypt password hash, role (`client`, `admin`, `developer`), verification state, and private OTP challenge fields |
+| `Project` | Client brief, scope level, website type, client/admin offers, current budget negotiation, assigned developer, status, and current version |
+| `Feature` | A project requirement with `active` or `removed` state and creator |
+| `RequirementVersion` | Numbered snapshot of active features, change tags, optional note, and confirmation metadata |
+| `Discussion` | Project message with sender and timestamp |
+| `Quotation` | Unique quotation number, confirmed version, itemized costs, total, notes, and delivery status |
+| `TokenBlacklist` | SHA-256 token hash and expiry date; TTL index removes expired records |
+
+Important project statuses are `submitted`, `discussion`, `confirmed`, `in-progress`, and `completed`. Requirement removal is soft deletion so snapshots can explain what changed.
+
+## Security and deployment
+
+### Application security behavior
+
+- Passwords are hashed with bcrypt; session JWTs are stored in an HTTP-only cookie and expire after seven days.
+- Production cookies use `Secure`; cookies use `SameSite=Lax`. The frontend sends credentials on API requests.
+- OTP values are short-lived, attempt-limited, and stored as HMAC hashes; the active challenge token is required to verify or resend.
+- Project routes validate role and project ownership/assignment on the server. Hiding a button in React is not an authorization control.
+- CORS uses an explicit origin allowlist in `backend/server.js`. Add the exact deployed frontend origin there when hosting on a new domain.
+- Do not put database, JWT, or SMTP secrets in `frontend/.env` or any `VITE_*` variable; Vite exposes frontend variables in the built client.
+
+### Production checklist
+
+1. Use managed MongoDB with a restricted network policy and a production connection string.
+2. Set `NODE_ENV=production`, `PORT`, `MONGO_URI`, and a strong unique `JWT_SECRET` in the backend’s secret manager.
+3. Configure Gmail with an App Password or configure the SMTP host, port, secure mode, and credentials for the chosen provider.
+4. Build the frontend with `npm run build` in `frontend/` and publish `frontend/dist/`.
+5. Set `VITE_API_URL` to the backend’s public API base URL, including `/api`, before building the frontend.
+6. Add the deployed frontend’s exact origin to `allowedOrigins` in `backend/server.js`; keep credentialed CORS enabled only for trusted origins.
+7. Use HTTPS. If the frontend and API are cross-site, verify cookie delivery in target browsers and add CSRF protection before changing cookie policy to allow cross-site requests.
+8. Create admin/developer users through a trusted staff process. Do not expose public role selection.
+
+The current CORS allowlist is configured in source, not loaded from an environment variable. Review and update it for each deployment.
+
+## Troubleshooting
+
+| Symptom | Checks |
+|---|---|
+| `404` on `/auth/login` or `/auth/register` | The API paths include `/api` (for example `/api/auth/login`). Set `VITE_API_URL` to a base ending in `/api`, or restart Vite so its local `/api` proxy is loaded. |
+| `/api/auth/me` returns `{ "user": null }` | This is the expected response when there is no valid session. Sign in to obtain a session cookie. |
+| Protected project API returns `401` | Sign in again and check that the browser accepts cookies and the API request includes credentials. |
+| CORS error | Confirm the frontend origin exactly matches an entry in `allowedOrigins`; scheme, hostname, and port must match. |
+| Backend exits during startup | Check MongoDB availability and `MONGO_URI`, then review the backend terminal for the connection error. |
+| Verification or quotation email does not arrive | Check SMTP host/port/TLS/credentials, the backend logs, and the recipient’s spam folder. Provider acceptance does not guarantee inbox delivery. |
+| Frontend shows stale settings after an environment change | Restart Vite during development; rebuild and redeploy after changing production `VITE_API_URL`. |
+
+## Creating staff accounts
 Public registration intentionally always creates `client` accounts. Create trusted staff accounts manually in MongoDB or with a protected internal admin workflow. Example MongoDB document:
 ```js
 { name: "Triovex Ltd Admin", email: "admin@example.com", password: "<bcrypt hash>", role: "admin" }
 ```
 Never expose a public endpoint that lets users choose `admin` or `developer` roles.
 
-## Notes before production
-This is a runnable starter, not a production-hardened deployment. Add rate limiting, request validation, CSRF protection if using cookie auth cross-site, audit logging, pagination, transactional version creation, and tests. Configure secure cookies and HTTPS in production. The admin UI's developer assignment endpoint is available but a staff-management screen is not included yet. The UI uses a simple prompt for editing feature titles; replace with a proper modal for production.
+## Known limitations
+
+- This repository has no staff-management screen, password-reset flow, or public admin/developer registration.
+- Scope-level feature suggestions are guidance text; they do not implement the suggested third-party integrations or product capabilities.
+- Project and discussion lists are not paginated; the workspace refreshes project data periodically.
+- Editing a feature title uses a browser prompt rather than a dedicated dialog.
+- There are no automated test scripts in the package manifests. The available scripts are listed below.
+- Before production, add rate limiting, broader request validation, audit logging, pagination, transactional version creation, and appropriate CSRF protection for the chosen deployment topology.
+
+## Development scripts
+
+| Directory | Command | Description |
+|---|---|---|
+| `backend/` | `npm run dev` | Start the API with Nodemon |
+| `backend/` | `npm start` | Start the API with Node.js |
+| `frontend/` | `npm run dev` | Start the Vite development server |
+| `frontend/` | `npm run build` | Create the production bundle in `frontend/dist/` |
