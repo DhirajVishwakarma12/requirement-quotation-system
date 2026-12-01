@@ -9,6 +9,13 @@ const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_FIELDS = '+otpHash +otpPurpose +otpExpiresAt +otpSentAt +otpAttempts +otpChallengeHash';
+const isProduction = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+const sessionCookieOptions = {
+  httpOnly: true,
+  sameSite: isProduction ? 'none' : 'lax',
+  secure: isProduction,
+  path: '/',
+};
 
 function hashValue(value) {
   return createHmac('sha256', process.env.JWT_SECRET).update(value).digest('hex');
@@ -40,7 +47,8 @@ function clearOtp(user) {
 
 function createSession(user, res) {
   const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
-  res.cookie('token', token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 7 * 86400000 });
+  res.set('Cache-Control', 'no-store');
+  res.cookie('token', token, { ...sessionCookieOptions, maxAge: 7 * 86400000 });
   return res.json({ user: { id: user._id, name: user.name, email: user.email, role: user.role } });
 }
 
@@ -248,7 +256,19 @@ exports.resendOtp = async (req, res, next) => {
   }
 };
 
-exports.me = (req, res) => res.json({ user: req.user || null });
+exports.me = (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  return res.status(200).json({
+    user: req.user
+      ? {
+          id: String(req.user._id),
+          name: req.user.name,
+          email: req.user.email,
+          role: req.user.role,
+        }
+      : null,
+  });
+};
 exports.logout = async (req, res, next) => {
   try {
     const tokenHash = createHash('sha256').update(req.authToken).digest('hex');
@@ -257,10 +277,7 @@ exports.logout = async (req, res, next) => {
       { $setOnInsert: { tokenHash, expiresAt: req.authTokenExpiresAt } },
       { upsert: true }
     );
-    res.clearCookie('token', {
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production'
-    }).json({ message: 'Logged out' });
+    res.clearCookie('token', sessionCookieOptions).json({ message: 'Logged out' });
   } catch (error) {
     next(error);
   }

@@ -223,7 +223,7 @@ Open `http://localhost:5173`. Vite proxies `/api` requests to the local backend 
 | `PORT` | No | API port; defaults to `5000` |
 | `MONGO_URI` | Yes | MongoDB connection string |
 | `JWT_SECRET` | Yes | Long, private random value used to sign sessions and HMAC OTP data |
-| `NODE_ENV` | No | Set to `production` in production to enable `Secure` auth cookies |
+| `NODE_ENV` | No | Set to `production` in production to enable `Secure` and cross-site auth cookies |
 | `EMAIL_USER`, `EMAIL_PASS` | For Gmail | Gmail address and Google App Password; do not use a normal account password |
 | `SMTP_HOST` | For non-Gmail SMTP | Selects a custom SMTP transport |
 | `SMTP_PORT` | No | Custom SMTP port; defaults to `587` |
@@ -354,7 +354,8 @@ Important project statuses are `submitted`, `discussion`, `confirmed`, `in-progr
 ### Application security behavior
 
 - Passwords are hashed with bcrypt; session JWTs are stored in an HTTP-only cookie and expire after seven days.
-- Production cookies use `Secure`; cookies use `SameSite=Lax`. The frontend sends credentials on API requests.
+- The session cookie is HTTP-only, named `token`, and expires after seven days. Production uses `SameSite=None; Secure` for the Vercel-to-Render cross-site API; local development uses `SameSite=Lax`.
+- Axios sends credentials on every API request. The API disables caching for `/api/auth/me`, and checks the exact `Origin` on cookie-authenticated state-changing requests.
 - OTP values are short-lived, attempt-limited, and stored as HMAC hashes; the active challenge token is required to verify or resend.
 - Project routes validate role and project ownership/assignment on the server. Hiding a button in React is not an authorization control.
 - CORS uses an explicit origin allowlist in `backend/server.js`. Add the exact deployed frontend origin there when hosting on a new domain.
@@ -368,7 +369,7 @@ Important project statuses are `submitted`, `discussion`, `confirmed`, `in-progr
 4. Build the frontend with `npm run build` in `frontend/` and publish `frontend/dist/`.
 5. Set `VITE_API_URL` to the backend’s public API base URL, including `/api`, before building the frontend.
 6. Add the deployed frontend’s exact origin to `allowedOrigins` in `backend/server.js`; keep credentialed CORS enabled only for trusted origins.
-7. Use HTTPS. If the frontend and API are cross-site, verify cookie delivery in target browsers and add CSRF protection before changing cookie policy to allow cross-site requests.
+7. Use HTTPS and keep the CORS origin list exact. Production cookies need `SameSite=None; Secure` for separate Vercel and Render domains. If a browser blocks third-party cookies, use a same-site custom domain or a Vercel API rewrite to proxy requests through the frontend origin.
 8. Create admin/developer users through a trusted staff process. Do not expose public role selection.
 
 The current CORS allowlist is configured in source, not loaded from an environment variable. Review and update it for each deployment.
@@ -390,7 +391,7 @@ The backend reuses a small MongoDB connection pool and pooled SMTP connections. 
 |---|---|
 | `404` on `/auth/login` or `/auth/register` | The API paths include `/api` (for example `/api/auth/login`). Set `VITE_API_URL` to a base ending in `/api`, or restart Vite so its local `/api` proxy is loaded. |
 | `/api/auth/me` returns `{ "user": null }` | This is the expected response when there is no valid session. Sign in to obtain a session cookie. |
-| Protected project API returns `401` | Sign in again and check that the browser accepts cookies and the API request includes credentials. |
+| Protected project API returns `401` | Sign in again; confirm the `token` cookie is `Secure` and `SameSite=None`, Axios includes credentials, the exact frontend origin is allowlisted, and the browser permits cross-site cookies. Check Render logs for safe `auth-diagnostic` and `request-diagnostic` events. |
 | CORS error | Confirm the frontend origin exactly matches an entry in `allowedOrigins`; scheme, hostname, and port must match. |
 | Backend exits during startup | Check MongoDB availability and `MONGO_URI`, then review the backend terminal for the connection error. |
 | Verification or quotation email does not arrive | Check SMTP host/port/TLS/credentials, the backend logs, and the recipient’s spam folder. Provider acceptance does not guarantee inbox delivery. |

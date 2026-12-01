@@ -3,14 +3,33 @@ const { createHash } = require('crypto');
 const User = require('../models/User');
 const TokenBlacklist = require('../models/TokenBlacklist');
 
+function logAuthDiagnostic(req, event, error) {
+  console.warn('[auth-diagnostic]', {
+    event,
+    method: req.method,
+    path: req.path,
+    origin: req.get('origin') || null,
+    hasSessionCookie: Boolean(req.cookies?.token),
+    hasBearerToken: /^Bearer\s/i.test(req.get('authorization') || ''),
+    errorName: error?.name,
+  });
+}
+
 async function authenticate(req, res, next, optional) {
   const token = req.cookies?.token || req.headers.authorization?.replace(/^Bearer\s+/i, '');
-  if (!token) return optional ? next() : res.status(401).json({ message: 'Authentication required' });
+  if (!token) {
+    if (!optional) {
+      logAuthDiagnostic(req, 'missing_credentials');
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+    return next();
+  }
 
   let decoded;
   try {
     decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
+    logAuthDiagnostic(req, 'invalid_or_expired_token', error);
     if (optional) return next();
     return res.status(401).json({ message: 'Invalid or expired token' });
   }
@@ -18,11 +37,13 @@ async function authenticate(req, res, next, optional) {
   try {
     const tokenHash = createHash('sha256').update(token).digest('hex');
     if (await TokenBlacklist.exists({ tokenHash })) {
+      logAuthDiagnostic(req, 'revoked_token');
       if (optional) return next();
       return res.status(401).json({ message: 'Session has been revoked' });
     }
     req.user = await User.findById(decoded.id).select('-password').lean();
     if (!req.user) {
+      logAuthDiagnostic(req, 'session_user_not_found');
       if (optional) return next();
       return res.status(401).json({ message: 'User not found' });
     }
@@ -30,6 +51,12 @@ async function authenticate(req, res, next, optional) {
     req.authTokenExpiresAt = new Date(decoded.exp * 1000);
     return next();
   } catch (error) {
+    console.error('[auth-diagnostic] session_lookup_failed', {
+      method: req.method,
+      path: req.path,
+      errorName: error.name,
+      errorCode: error.code,
+    });
     return next(error);
   }
 }
