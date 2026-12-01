@@ -166,8 +166,14 @@ export default function App() {
     api.get('/auth/me')
       .then(r => {
         if (active) {
-          setUser(r.data.user);
-          cacheUser(r.data.user);
+          const authenticatedUser = r.data.user;
+          setUser(authenticatedUser);
+          if (authenticatedUser) {
+            cacheUser(authenticatedUser);
+          } else {
+            clearCachedUser();
+            if (currentPath.current !== '/register') navigate('/login', { replace: true });
+          }
         }
       })
       .catch(error => {
@@ -927,10 +933,10 @@ export default function App() {
 
   if (showSplash) {
     return (
-      <main className="splashScreen" role="status" aria-label="Loading TXO portal">
+      <main className="splashScreen" role="status" aria-label="Loading Triovex Ltd portal">
         <div className="splashContent">
-          <div className="splashLogo">TX</div>
-          <p className="splashEyebrow">TXO COMPANY</p>
+          <img className="splashLogo" src="/triovex-developers-logo.jpeg" alt="" />
+          <p className="splashEyebrow">TRIOVEX LTD</p>
           <span className="splashProgress" />
         </div>
       </main>
@@ -959,10 +965,11 @@ export default function App() {
     return (
       <main className="auth">
         <section className="panel authPanel otpPage">
+          <img className="otpBrandLogo" src="/triovex-developers-logo.jpeg" alt="" />
           <div className="otpShield" aria-hidden="true">✓</div>
           <p className="eyebrow">SECURE VERIFICATION</p>
           <h1>{authChallenge.purpose === 'verify-email' ? 'Verify your email' : 'Confirm it’s you'}</h1>
-          <p className="muted">{authChallenge.purpose === 'verify-email' ? 'Verify your email to activate your TXO account.' : 'Enter the one-time code to safely sign in to your account.'}</p>
+          <p className="muted">{authChallenge.purpose === 'verify-email' ? 'Verify your email to activate your Triovex Ltd account.' : 'Enter the one-time code to safely sign in to your account.'}</p>
           {renderOtpVerificationForm()}
           {error && <p className="error" role="alert">{error}</p>}
         </section>
@@ -974,8 +981,8 @@ export default function App() {
     return (
       <main className="auth">
         <section className="panel authPanel">
-          <div className="brandMark">TX</div>
-          <p className="eyebrow">TXO COMPANY</p>
+          <img className="brandMark" src="/triovex-developers-logo.jpeg" alt="" />
+          <p className="eyebrow">TRIOVEX LTD</p>
           <h1>{authChallenge ? (authChallenge.purpose === 'verify-email' ? 'Verify your email' : 'Verify your sign-in') : 'Create your account'}</h1>
           <p className="muted">{authChallenge ? 'Enter the code we emailed you to continue.' : 'Set up a client account to start planning your idea.'}</p>
           {authChallenge ? renderOtpVerificationForm() : (
@@ -1005,8 +1012,8 @@ export default function App() {
     return (
       <main className="auth">
         <section className="panel authPanel">
-          <div className="brandMark">TX</div>
-          <p className="eyebrow">TXO COMPANY</p>
+          <img className="brandMark" src="/triovex-developers-logo.jpeg" alt="" />
+          <p className="eyebrow">TRIOVEX LTD</p>
           <h1>{authChallenge ? (authChallenge.purpose === 'verify-email' ? 'Verify your email' : 'Verify your sign-in') : 'Project Requirement Portal'}</h1>
           <p className="muted">{authChallenge ? 'Enter the code we emailed you to continue.' : 'A clear place to shape, discuss, and track your next project.'}</p>
           {!authChallenge && location.state?.notice && <p className="authNotice">{location.state.notice}</p>}
@@ -1023,7 +1030,7 @@ export default function App() {
                 <button className="wideButton" disabled={authSubmitting}>{authSubmitting ? 'Sending code...' : 'Sign in'}</button>
               </form>
               {authNotice && <p className="authNotice" role="status">{authNotice}</p>}
-              <p className="authSwitch">New to TXO? <Link to="/register">Create a client account</Link></p>
+              <p className="authSwitch">New to Triovex Ltd? <Link to="/register">Create a client account</Link></p>
             </>
           )}
           {error && <p className="error" role="alert">{error}</p>}
@@ -1036,15 +1043,16 @@ export default function App() {
     <main className="shell">
       <header className="appHeader">
         <div className="brand">
-          <div className="brandMark">TX</div>
-          <div><p className="eyebrow">TXO COMPANY</p><h1>Requirement Workspace</h1></div>
+          <img className="brandMark" src="/triovex-developers-logo.jpeg" alt="" />
+          <div><p className="eyebrow">TRIOVEX LTD</p><h1>Requirement Workspace</h1></div>
         </div>
         <div className="user">
           <div className="profileMenuWrap" onPointerMove={resetProfileCloseTimer} onPointerDown={resetProfileCloseTimer} onFocusCapture={resetProfileCloseTimer} onKeyDown={resetProfileCloseTimer}>
-            <button type="button" className="profileTrigger" aria-expanded={profileMenuOpen} aria-haspopup="true" onClick={() => setProfileMenuOpen(open => !open)}>
+            <button type="button" className="profileTrigger" aria-label={profileMenuOpen ? 'Close profile menu' : 'Open profile menu'} aria-expanded={profileMenuOpen} aria-haspopup="true" onClick={() => setProfileMenuOpen(open => !open)}>
               <span className="userAvatar">{user.name?.charAt(0)?.toUpperCase()}</span>
               <span className="userMeta"><b>{user.name}</b><small>{user.role}</small></span>
               <span className="profileChevron" aria-hidden="true">⌄</span>
+              <span className="menuIcon" aria-hidden="true"><span /><span /><span /></span>
             </button>
             {profileMenuOpen && (
               <div className="profileDropdown">
@@ -1052,7 +1060,7 @@ export default function App() {
                   <span className="profileDropdownAvatar">{user.name?.charAt(0)?.toUpperCase()}</span>
                   <span><b>{user.name}</b><small>{user.role} account</small></span>
                 </div>
-                <p className="profileDropdownLabel">EXPLORE TXO</p>
+                <p className="profileDropdownLabel">EXPLORE TRIOVEX LTD</p>
                 <nav aria-label="Profile menu">
                   <Link to="/service" onClick={() => setProfileMenuOpen(false)}><span className="profileItemIcon">S</span><span>Services</span><span className="profileItemArrow">›</span></Link>
                   <Link to="/contact" onClick={() => setProfileMenuOpen(false)}><span className="profileItemIcon">C</span><span>Contact</span><span className="profileItemArrow">›</span></Link>
@@ -1073,8 +1081,8 @@ export default function App() {
           {location.pathname === '/service' && (
             <>
               <div className="infoHero">
-                <div className="infoHeroMark">S</div>
-                <div><p className="eyebrow">TXO SERVICES</p><h2>Project planning and support</h2><p className="muted">Shape your idea, agree on scope, and keep every project decision in one place.</p></div>
+                <img className="infoHeroMark" src="/triovex-developers-logo.jpeg" alt="" />
+                <div><p className="eyebrow">TRIOVEX LTD SERVICES</p><h2>Project planning and support</h2><p className="muted">Shape your idea, agree on scope, and keep every project decision in one place.</p></div>
               </div>
               <div className="infoCardGrid">
                 <article className="infoCard"><span className="infoCardIndex">01</span><h3>Requirement planning</h3><p>Choose features and review updates to the project scope.</p></article>
@@ -1086,8 +1094,8 @@ export default function App() {
           {location.pathname === '/contact' && (
             <>
               <div className="infoHero">
-                <div className="infoHeroMark">C</div>
-                <div><p className="eyebrow">CONTACT TXO</p><h2>We’re here to help</h2><p className="muted">For project-specific help, message the TXO team through your project workspace.</p></div>
+                <img className="infoHeroMark" src="/triovex-developers-logo.jpeg" alt="" />
+                <div><p className="eyebrow">CONTACT TRIOVEX LTD</p><h2>We’re here to help</h2><p className="muted">For project-specific help, message the Triovex Ltd team through your project workspace.</p></div>
               </div>
               <div className="contactCard">
                 <span className="contactIcon" aria-hidden="true">☎</span>
@@ -1098,14 +1106,14 @@ export default function App() {
           {location.pathname === '/about' && (
             <>
               <div className="infoHero">
-                <div className="infoHeroMark">TX</div>
-                <div><p className="eyebrow">ABOUT TXO</p><h2>Requirement &amp; Quotation Portal</h2><p className="muted">A shared workspace for clients and the TXO team to plan requirements, discuss budgets, and track decisions.</p></div>
+                <img className="infoHeroMark" src="/triovex-developers-logo.jpeg" alt="" />
+                <div><p className="eyebrow">ABOUT TRIOVEX LTD</p><h2>Requirement &amp; Quotation Portal</h2><p className="muted">A shared workspace for clients and the Triovex Ltd team to plan requirements, discuss budgets, and track decisions.</p></div>
               </div>
               <div className="aboutDetails">
-                <div className="aboutBrandMark">TXO</div>
+                <img className="aboutBrandMark" src="/triovex-developers-logo.jpeg" alt="" />
                 <div className="aboutMeta">
                   <p><span>App version</span><b>1.0.0</b></p>
-                  <p><span>Produced by</span><b>TXO Team</b></p>
+                  <p><span>Produced by</span><b>Triovex Ltd</b></p>
                 </div>
               </div>
             </>
@@ -1172,7 +1180,7 @@ export default function App() {
                     </label>
                   ))}
                 </div>
-                <p className="selectionHint">Select at least one feature. The TXO team can help refine your requirements later.</p>
+                <p className="selectionHint">Select at least one feature. The Triovex Ltd team can help refine your requirements later.</p>
                 <div className="setupActions">
                   {projects.length > 0 && <button type="button" className="secondary" onClick={() => { setCreatingProject(false); setDetail(null); }}>Cancel</button>}
                   <button className="wideButton" disabled={suggestionsLoading || selectedSuggestions.length === 0}>Create idea <span aria-hidden="true">→</span></button>
@@ -1362,8 +1370,8 @@ export default function App() {
               {detail.quotation && user.role === 'client' && (
                 <p className={detail.quotation.sentTo?.some(email => email.toLowerCase() === user.email?.toLowerCase()) ? 'success' : 'error'}>
                   {detail.quotation.sentTo?.some(email => email.toLowerCase() === user.email?.toLowerCase())
-                    ? 'Quotation sent to your email by TXO Company Ltd.'
-                    : 'Quotation email could not be delivered. Please contact TXO Company Ltd.'}
+                    ? 'Quotation sent to your email by Triovex Ltd.'
+                    : 'Quotation email could not be delivered. Please contact Triovex Ltd.'}
                 </p>
               )}
               {detail.quotation && user.role === 'admin' && (

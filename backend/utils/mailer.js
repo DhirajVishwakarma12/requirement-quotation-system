@@ -14,9 +14,9 @@ const smtpSecure = process.env.SMTP_SECURE
 const transporter = nodemailer.createTransport(
   smtpHost
     ? {
-        host: "smtp.gmail.com",
-        port: 465,
-        secure: true,
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpSecure,
         auth: { user: emailUser, pass: emailPass },
       }
     : {
@@ -46,17 +46,17 @@ async function sendOtpEmail({ to, name, otp, purpose }) {
   requireMailCredentials();
   const isEmailVerification = purpose === "verify-email";
   const subject = isEmailVerification
-    ? "Verify your TXO account"
-    : "Your TXO sign-in code";
+    ? "Verify your Triovex Ltd account"
+    : "Your Triovex Ltd sign-in code";
   const heading = isEmailVerification
     ? "Verify your email"
     : "Sign-in verification";
   return transporter.sendMail({
-    from: `TXO Company <${emailUser}>`,
+    from: `Triovex Ltd <${emailUser}>`,
     to,
     subject,
-    text: `Hello ${name}, your TXO verification code is ${otp}. It expires in 10 minutes.`,
-    html: `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f4f7f5;padding:24px;color:#26342d"><div style="max-width:520px;margin:auto;background:#fff;padding:30px;border-radius:14px"><p style="color:#23755d;font-size:12px;font-weight:bold;letter-spacing:2px">TXO COMPANY</p><h2>${heading}</h2><p>Hello ${escapeHtml(name)},</p><p>Use this one-time code to ${isEmailVerification ? "verify your email address" : "sign in"}:</p><p style="padding:16px;background:#f0f7f2;border-radius:10px;text-align:center;font-size:30px;font-weight:bold;letter-spacing:8px;color:#195e49">${otp}</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p><p>Regards,<br><b>TXO Team</b></p></div></body></html>`,
+    text: `Hello ${name}, your Triovex Ltd verification code is ${otp}. It expires in 10 minutes.`,
+    html: `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f4f7f5;padding:24px;color:#26342d"><div style="max-width:520px;margin:auto;background:#fff;padding:30px;border-radius:14px"><p style="color:#23755d;font-size:12px;font-weight:bold;letter-spacing:2px">TRIOVEX LTD</p><h2>${heading}</h2><p>Hello ${escapeHtml(name)},</p><p>Use this one-time code to ${isEmailVerification ? "verify your email address" : "sign in"}:</p><p style="padding:16px;background:#f0f7f2;border-radius:10px;text-align:center;font-size:30px;font-weight:bold;letter-spacing:8px;color:#195e49">${otp}</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p><p>Regards,<br><b>Triovex Ltd</b></p></div></body></html>`,
   });
 }
 
@@ -124,7 +124,7 @@ async function sendQuotationEmail({
   const textItems = quotation.items
     .map((item) => `- ${item.description}: INR ${item.amount.toFixed(2)}`)
     .join("\n");
-  const html = `<!doctype html><html><body style="font-family:Arial;background:#f5f3ef;padding:24px"><div style="max-width:650px;margin:auto;background:white;padding:28px;border-radius:12px"><p>Hello ${safeRecipientName},</p><h2 style="color:#23755d">Project quotation</h2><h3>Project details</h3><p><b>Project:</b> ${safeProjectTitle}<br><b>Client:</b> ${safeClientName} (${safeClientEmail})${developerDetailsHtml}<br><b>Project type:</b> ${safeProjectType}<br><b>Project level:</b> ${safeProjectLevel}<br><b>Description:</b> ${safeProjectDescription}</p><p><b>Client's original budget:</b> ${clientOffer}<br><b>Client's budget notes:</b> ${safeClientOfferNotes}</p><h3>Confirmed requirements (version v${quotation.version})</h3><ul>${requirementsHtml}</ul><h3>Quotation amounts</h3><table width="100%" cellpadding="10" cellspacing="0" border="1" style="border-collapse:collapse"><tr><th align="left">Description</th><th align="left">Amount</th></tr>${rows}<tr><th align="left">Total</th><th align="left">₹${quotation.total.toFixed(2)}</th></tr></table><p>${safeNotes}</p><p>Regards,<br><b>TXO Team</b><br>TXO Company</p></div></body></html>`;
+  const html = `<!doctype html><html><body style="font-family:Arial;background:#f5f3ef;padding:24px"><div style="max-width:650px;margin:auto;background:white;padding:28px;border-radius:12px"><p>Hello ${safeRecipientName},</p><h2 style="color:#23755d">Project quotation</h2><h3>Project details</h3><p><b>Project:</b> ${safeProjectTitle}<br><b>Client:</b> ${safeClientName} (${safeClientEmail})${developerDetailsHtml}<br><b>Project type:</b> ${safeProjectType}<br><b>Project level:</b> ${safeProjectLevel}<br><b>Description:</b> ${safeProjectDescription}</p><p><b>Client's original budget:</b> ${clientOffer}<br><b>Client's budget notes:</b> ${safeClientOfferNotes}</p><h3>Confirmed requirements (version v${quotation.version})</h3><ul>${requirementsHtml}</ul><h3>Quotation amounts</h3><table width="100%" cellpadding="10" cellspacing="0" border="1" style="border-collapse:collapse"><tr><th align="left">Description</th><th align="left">Amount</th></tr>${rows}<tr><th align="left">Total</th><th align="left">₹${quotation.total.toFixed(2)}</th></tr></table><p>${safeNotes}</p><p>Regards,<br><b>Triovex Ltd</b></p></div></body></html>`;
   const textProjectDetails = [
     `Project: ${project.title}`,
     `Client: ${project.client?.name || "Not provided"} (${project.client?.email || "Not provided"})`,
@@ -140,10 +140,10 @@ async function sendQuotationEmail({
     `Client's budget notes: ${project.clientOffer?.notes || "Not provided"}`,
   ].join("\n");
   const info = await transporter.sendMail({
-    from: `TXO Company <${emailUser}>`,
+    from: `Triovex Ltd <${emailUser}>`,
     to,
     subject: `Quotation: ${project.title}`,
-    text: `Hello ${recipientName || "there"},\n\nProject details:\n${textProjectDetails}\n\nConfirmed requirements (version v${quotation.version}):\n${requirementsText}\n\nQuotation amounts:\n${textItems}\nTotal: INR ${quotation.total.toFixed(2)}${quotation.notes ? `\n\nQuotation notes: ${quotation.notes}` : ""}\n\nRegards,\nTXO Team`,
+    text: `Hello ${recipientName || "there"},\n\nProject details:\n${textProjectDetails}\n\nConfirmed requirements (version v${quotation.version}):\n${requirementsText}\n\nQuotation amounts:\n${textItems}\nTotal: INR ${quotation.total.toFixed(2)}${quotation.notes ? `\n\nQuotation notes: ${quotation.notes}` : ""}\n\nRegards,\nTriovex Ltd`,
     html,
   });
   const acceptedAddresses = (info.accepted || []).map((recipient) =>

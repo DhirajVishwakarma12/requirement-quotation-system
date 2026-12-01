@@ -1,4 +1,4 @@
-# TXO Requirement & Quotation Management System
+# Triovex Ltd Requirement & Quotation Management System
 
 React + Node.js/Express + MongoDB + Nodemailer starter implementation.
 
@@ -17,7 +17,7 @@ React + Node.js/Express + MongoDB + Nodemailer starter implementation.
 
 ## Roles and permissions
 
-- **Client** — registers through the public UI, creates ideas, selects suggested features, submits and discusses a budget offer, reviews requirement versions, and discusses the project with the TXO team.
+- **Client** — registers through the public UI, creates ideas, selects suggested features, submits and discusses a budget offer, reviews requirement versions, and discusses the project with the Triovex Ltd team.
 - **Admin** — reviews all projects, negotiates budgets, edits project features, saves and confirms requirement versions, assigns a developer account, and sends a quotation to the client and assigned developer.
 - **Developer** — sees only projects assigned to that developer, reviews the project brief and saved requirement versions, and can send team discussion messages. Developers cannot edit requirements, confirm versions, negotiate the budget, or send quotations.
 
@@ -45,7 +45,7 @@ The workspace adapts to phone, tablet, and desktop screens. On a phone, the proj
 5. Open the idea to review its project brief, active features, budget discussion, version area, and team messages. Use the discussion to clarify requirements or respond to the admin.
 6. When the admin sends a counter offer, review the amount and notes. You can send a re-counter offer and discuss it. When you accept the current amount, select **Agree to this amount**. The budget is agreed only after both the client and admin confirm the same current offer.
 7. Review the latest requirement version shown under **Current version**. Select **History** to expand older versions. Ask questions or request changes in the team discussion; the admin updates the active feature list and saves a new version.
-8. The admin emails the quotation to you and the assigned developer after requirements are confirmed. If the email does not appear, check spam/junk and ask the TXO team to review the displayed delivery error/status. A mail server acceptance is not a guarantee of inbox delivery.
+8. The admin emails the quotation to you and the assigned developer after requirements are confirmed. If the email does not appear, check spam/junk and ask the Triovex Ltd team to review the displayed delivery error/status. A mail server acceptance is not a guarantee of inbox delivery.
 
 ## Admin guide: plan, agree, and assign
 
@@ -61,7 +61,7 @@ The current interface provides developer assignment but does not include staff a
 
 ## Developer guide: review assigned work
 
-1. Sign in with the developer account provided by the TXO administrator. Developers are not able to create an account through public client registration.
+1. Sign in with the developer account provided by the Triovex Ltd administrator. Developers are not able to create an account through public client registration.
 2. Open a project from **Your projects**. Only projects assigned to your developer account are listed.
 3. Review the project name, type, scope, description, active features, and **Current version**. The current version is visible by default; select **History** to expand older snapshots and their change tags.
 4. Review the quotation email for the confirmed scope and cost breakdown. Developer contact details are included in the developer email, not in the client’s copy.
@@ -117,9 +117,9 @@ npm run dev
 ```
 Open `http://localhost:5173`.
 
-Optional frontend `.env`:
+In development, Vite proxies `/api` requests to the backend at `http://localhost:5000`. For a separately hosted frontend and backend, set `VITE_API_URL` in the frontend deployment environment to the backend API base URL, including `/api`:
 ```env
-VITE_API_URL=http://localhost:5000/api
+VITE_API_URL=https://your-backend-host.example/api
 ```
 
 ## Important API endpoints
@@ -149,7 +149,7 @@ Logged-out tokens are stored as SHA-256 hashes in the `TokenBlacklist` collectio
 ## Creating admin/developer accounts
 Public registration intentionally always creates `client` accounts. Create trusted staff accounts manually in MongoDB or with a protected internal admin workflow. Example MongoDB document:
 ```js
-{ name: "TXO Admin", email: "admin@example.com", password: "<bcrypt hash>", role: "admin" }
+{ name: "Triovex Ltd Admin", email: "admin@example.com", password: "<bcrypt hash>", role: "admin" }
 ```
 Never expose a public endpoint that lets users choose `admin` or `developer` roles.
 

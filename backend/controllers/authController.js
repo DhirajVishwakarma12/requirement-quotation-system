@@ -248,7 +248,7 @@ exports.resendOtp = async (req, res, next) => {
   }
 };
 
-exports.me = (req, res) => res.json({ user: req.user });
+exports.me = (req, res) => res.json({ user: req.user || null });
 exports.logout = async (req, res, next) => {
   try {
     const tokenHash = createHash('sha256').update(req.authToken).digest('hex');
