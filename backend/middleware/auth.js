@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const { createHash } = require('crypto');
 const User = require('../models/User');
 const TokenBlacklist = require('../models/TokenBlacklist');
+const { JWT_ISSUER, JWT_AUDIENCE } = require('../config/jwt');
 
 function logAuthDiagnostic(req, event, error) {
   console.warn('[auth-diagnostic]', {
@@ -27,7 +28,10 @@ async function authenticate(req, res, next, optional) {
 
   let decoded;
   try {
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
+    decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+    });
   } catch (error) {
     logAuthDiagnostic(req, 'invalid_or_expired_token', error);
     if (optional) return next();

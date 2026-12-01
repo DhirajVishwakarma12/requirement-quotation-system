@@ -238,9 +238,9 @@ For Gmail, enable 2-Step Verification and create an App Password. Keep all mail 
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_URL` | API base URL, including `/api`. Defaults to same-origin `/api`; in local development, Vite proxies this to port `5000`. |
+| `VITE_API_URL` | Optional API base URL for local development or a separately hosted frontend. Vercel production builds use same-origin `/api` and the rewrite in `frontend/vercel.json`. |
 
-For a separately hosted frontend and backend, set `VITE_API_URL` in the frontend build environment:
+For local development or a non-Vercel frontend hosted separately from the backend, set `VITE_API_URL`:
 
 ```env
 VITE_API_URL=https://your-backend-host.example/api
@@ -366,11 +366,10 @@ Important project statuses are `submitted`, `discussion`, `confirmed`, `in-progr
 1. Use managed MongoDB with a restricted network policy and a production connection string.
 2. Set `NODE_ENV=production`, `PORT`, `MONGO_URI`, and a strong unique `JWT_SECRET` in the backend’s secret manager.
 3. Configure Gmail with an App Password or configure the SMTP host, port, secure mode, and credentials for the chosen provider.
-4. Build the frontend with `npm run build` in `frontend/` and publish `frontend/dist/`.
-5. Set `VITE_API_URL` to the backend’s public API base URL, including `/api`, before building the frontend.
-6. Add the deployed frontend’s exact origin to `allowedOrigins` in `backend/server.js`; keep credentialed CORS enabled only for trusted origins.
-7. Use HTTPS and keep the CORS origin list exact. Production cookies need `SameSite=None; Secure` for separate Vercel and Render domains. If a browser blocks third-party cookies, use a same-site custom domain or a Vercel API rewrite to proxy requests through the frontend origin.
-8. Create admin/developer users through a trusted staff process. Do not expose public role selection.
+4. Deploy the frontend to Vercel with `frontend/vercel.json`; its `/api` rewrite proxies requests to the Render API through the frontend origin. Do not set `VITE_API_URL` to the Render URL for this deployment.
+5. Add the deployed frontend’s exact origin to `allowedOrigins` in `backend/server.js`; keep credentialed CORS enabled only for trusted origins.
+6. Use HTTPS and keep the CORS origin list exact. The Vercel rewrite makes the browser session cookie first-party on the Vercel origin, avoiding browser third-party-cookie restrictions; the backend still sets an HTTP-only `Secure` cookie.
+7. Create admin/developer users through a trusted staff process. Do not expose public role selection.
 
 The current CORS allowlist is configured in source, not loaded from an environment variable. Review and update it for each deployment.
 
@@ -389,13 +388,13 @@ The backend reuses a small MongoDB connection pool and pooled SMTP connections. 
 
 | Symptom | Checks |
 |---|---|
-| `404` on `/auth/login` or `/auth/register` | The API paths include `/api` (for example `/api/auth/login`). Set `VITE_API_URL` to a base ending in `/api`, or restart Vite so its local `/api` proxy is loaded. |
+| `404` on `/auth/login` or `/auth/register` | The API paths include `/api` (for example `/api/auth/login`). On Vercel, verify `frontend/vercel.json` is deployed and do not set `VITE_API_URL` to the Render URL. Locally, restart Vite so its `/api` proxy is loaded. |
 | `/api/auth/me` returns `{ "user": null }` | This is the expected response when there is no valid session. Sign in to obtain a session cookie. |
-| Protected project API returns `401` | Sign in again; confirm the `token` cookie is `Secure` and `SameSite=None`, Axios includes credentials, the exact frontend origin is allowlisted, and the browser permits cross-site cookies. Check Render logs for safe `auth-diagnostic` and `request-diagnostic` events. |
+| Protected project API returns `401` | Sign in again; confirm the `token` cookie is stored for the Vercel origin, Axios includes credentials, the exact frontend origin is allowlisted, and the Vercel `/api` rewrite targets the Render backend. Check Render logs for safe `auth-diagnostic` and `request-diagnostic` events. |
 | CORS error | Confirm the frontend origin exactly matches an entry in `allowedOrigins`; scheme, hostname, and port must match. |
 | Backend exits during startup | Check MongoDB availability and `MONGO_URI`, then review the backend terminal for the connection error. |
 | Verification or quotation email does not arrive | Check SMTP host/port/TLS/credentials, the backend logs, and the recipient’s spam folder. Provider acceptance does not guarantee inbox delivery. |
-| Frontend shows stale settings after an environment change | Restart Vite during development; rebuild and redeploy after changing production `VITE_API_URL`. |
+| Frontend shows stale settings after an environment change | Restart Vite during development; rebuild and redeploy after changing frontend configuration. |
 
 ## Creating staff accounts
 Public registration intentionally always creates `client` accounts. Create trusted staff accounts manually in MongoDB or with a protected internal admin workflow. Example MongoDB document:

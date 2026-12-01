@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } = require('crypto');
 const User = require('../models/User');
 const TokenBlacklist = require('../models/TokenBlacklist');
+const { JWT_ISSUER, JWT_AUDIENCE } = require('../config/jwt');
 const { sendOtpEmail } = require('../utils/mailer');
 
 const OTP_EXPIRY_MS = 10 * 60 * 1000;
@@ -46,7 +47,11 @@ function clearOtp(user) {
 }
 
 function createSession(user, res) {
-  const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+    expiresIn: '7d',
+    issuer: JWT_ISSUER,
+    audience: JWT_AUDIENCE,
+  });
   res.set('Cache-Control', 'no-store');
   res.cookie('token', token, { ...sessionCookieOptions, maxAge: 7 * 86400000 });
   return res.json({ user: { id: user._id, name: user.name, email: user.email, role: user.role } });
@@ -150,7 +155,14 @@ exports.login = async (req, res, next) => {
     }
     const normalizedEmail = email.trim().toLowerCase();
     const user = await User.findOne({ email: normalizedEmail }).select(OTP_FIELDS);
-    if (!user || !(await bcrypt.compare(password || '', user.password))) return res.status(401).json({ message: 'Invalid email or password' });
+    if (!user) {
+      console.warn('[auth-diagnostic]', { event: 'login_rejected', reason: 'user_not_found' });
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+    if (!(await bcrypt.compare(password, user.password))) {
+      console.warn('[auth-diagnostic]', { event: 'login_rejected', reason: 'password_mismatch' });
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
     if (user.emailVerified) return createSession(user, res);
 
     const delivery = await issueOtp(user, 'verify-email');
