@@ -7,6 +7,7 @@ const app = express();
 
 const allowedOrigins = [
   "https://requirement-quotation-system-knurx87kd-paradox16.vercel.app",
+  "https://requirement-quotation-system-8ahnxv0pv-paradox16.vercel.app",
   "http://localhost:5173",
   "https://requirement-quotation-system.vercel.app",
   ]
