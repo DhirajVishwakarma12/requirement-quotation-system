@@ -21,7 +21,7 @@ async function authenticate(req, res, next, optional) {
       if (optional) return next();
       return res.status(401).json({ message: 'Session has been revoked' });
     }
-    req.user = await User.findById(decoded.id).select('-password');
+    req.user = await User.findById(decoded.id).select('-password').lean();
     if (!req.user) {
       if (optional) return next();
       return res.status(401).json({ message: 'User not found' });

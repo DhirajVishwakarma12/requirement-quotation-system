@@ -121,7 +121,7 @@ exports.getSuggestions = (req, res) => {
 
 exports.getBudgetMessageSuggestions = async (req, res, next) => {
   try {
-    const project = await Project.findById(req.params.id);
+    const project = await Project.findById(req.params.id).lean();
     if (!project) return res.status(404).json({ message: 'Project not found' });
     if (!project.client.equals(req.user._id)) return res.status(403).json({ message: 'Access denied' });
 
@@ -290,27 +290,27 @@ exports.confirmBudgetOffer = async (req, res, next) => {
 };
 exports.listProjects = async (req, res) => {
   const filter = req.user.role === 'client' ? { client: req.user._id } : req.user.role === 'developer' ? { developer: req.user._id } : {};
-  const projects = await Project.find(filter).populate('client', 'name email').populate('developer', 'name email').sort({ createdAt: -1 });
+  const projects = await Project.find(filter).populate('client', 'name email').populate('developer', 'name email').sort({ createdAt: -1 }).lean();
   res.json(projects);
 };
 exports.listDevelopers = async (req, res, next) => {
   try {
-    const developers = await User.find({ role: 'developer' }).select('_id name email').sort({ name: 1 });
+    const developers = await User.find({ role: 'developer' }).select('_id name email').sort({ name: 1 }).lean();
     return res.json(developers);
   } catch (error) {
     return next(error);
   }
 };
 exports.getProject = async (req, res) => {
-  const project = await Project.findById(req.params.id).populate('client', 'name email').populate('developer', 'name email');
+  const project = await Project.findById(req.params.id).populate('client', 'name email').populate('developer', 'name email').lean();
   if (!project) return res.status(404).json({ message: 'Project not found' });
   if (req.user.role === 'client' && !project.client._id.equals(req.user._id)) return res.status(403).json({ message: 'Access denied' });
   if (req.user.role === 'developer' && !project.developer?._id.equals(req.user._id)) return res.status(403).json({ message: 'Access denied' });
   const [features, versions, discussions, quotation] = await Promise.all([
-    Feature.find({ project: project._id, status: 'active' }),
-    RequirementVersion.find({ project: project._id }).sort({ version: -1 }),
-    Discussion.find({ project: project._id }).populate('sender', 'name role').sort({ createdAt: 1 }),
-    Quotation.findOne({ project: project._id }).sort({ createdAt: -1 })
+    Feature.find({ project: project._id, status: 'active' }).lean(),
+    RequirementVersion.find({ project: project._id }).sort({ version: -1 }).lean(),
+    Discussion.find({ project: project._id }).populate('sender', 'name role').sort({ createdAt: 1 }).lean(),
+    Quotation.findOne({ project: project._id }).sort({ createdAt: -1 }).lean()
   ]);
   res.json({ project, features, versions, discussions, quotation });
 };
@@ -346,10 +346,12 @@ exports.removeFeature = async (req, res) => {
   res.json({ message: 'Feature marked for removal. It remains in history.', feature });
 };
 exports.saveVersion = async (req, res) => {
-  const project = await Project.findById(req.params.id);
+  const [project, active, previousVersion] = await Promise.all([
+    Project.findById(req.params.id),
+    Feature.find({ project: req.params.id, status: 'active' }).sort({ createdAt: 1 }).lean(),
+    RequirementVersion.findOne({ project: req.params.id }).sort({ version: -1 }).lean()
+  ]);
   if (!project) return res.status(404).json({ message: 'Project not found' });
-  const active = await Feature.find({ project: project._id, status: 'active' }).sort({ createdAt: 1 });
-  const previousVersion = await RequirementVersion.findOne({ project: project._id }).sort({ version: -1 });
   const previous = new Map((previousVersion?.snapshot || []).map(f => [String(f.featureId), f]));
   const currentIds = new Set(active.map(f => String(f._id)));
   const changes = [];
@@ -423,8 +425,7 @@ exports.createAndSendQuotation = async (req, res) => {
       { email: project.client.email, name: project.client.name, role: 'client' },
       { email: project.developer.email, name: project.developer.name, role: 'developer' }
     ];
-    const deliveryResults = [];
-    for (const recipient of recipients) {
+    const deliveryResults = await Promise.all(recipients.map(async recipient => {
       try {
         const result = await sendQuotationEmail({
           to: recipient.email,
@@ -434,16 +435,16 @@ exports.createAndSendQuotation = async (req, res) => {
           version,
           quotation
         });
-        deliveryResults.push({ status: 'fulfilled', value: result });
+        return { status: 'fulfilled', value: result };
       } catch (reason) {
         console.error('Quotation email delivery failed', {
           recipient: recipient.email,
           code: reason?.code,
           message: reason?.message || String(reason)
         });
-        deliveryResults.push({ status: 'rejected', reason });
+        return { status: 'rejected', reason };
       }
-    }
+    }));
     const sentTo = deliveryResults
       .filter(result => result.status === 'fulfilled')
       .map(result => result.value.recipient);

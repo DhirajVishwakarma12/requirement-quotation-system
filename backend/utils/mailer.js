@@ -11,8 +11,8 @@ const smtpPort = Number(process.env.SMTP_PORT || 587);
 const smtpSecure = process.env.SMTP_SECURE
   ? process.env.SMTP_SECURE.toLowerCase() === "true"
   : smtpPort === 465;
-const transporter = nodemailer.createTransport(
-  smtpHost
+const transporter = nodemailer.createTransport({
+  ...(smtpHost
     ? {
         host: smtpHost,
         port: smtpPort,
@@ -22,8 +22,13 @@ const transporter = nodemailer.createTransport(
     : {
         service: "gmail",
         auth: { user: emailUser, pass: emailPass },
-      },
-);
+      }),
+  pool: true,
+  maxConnections: 2,
+  maxMessages: 100,
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+});
 
 function requireMailCredentials() {
   if (!emailUser || !emailPass) {

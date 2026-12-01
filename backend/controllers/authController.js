@@ -113,7 +113,7 @@ exports.register = async (req, res, next) => {
       });
     }
 
-    const user = await User.create({
+    const user = new User({
       name: name.trim(),
       email: normalizedEmail,
       password: await bcrypt.hash(password, 12),

@@ -373,6 +373,17 @@ Important project statuses are `submitted`, `discussion`, `confirmed`, `in-progr
 
 The current CORS allowlist is configured in source, not loaded from an environment variable. Review and update it for each deployment.
 
+### Deploying the backend on Render
+
+1. Create a Render **Web Service** for this repository and set **Root Directory** to `backend/`.
+2. Use `npm ci` as the build command and `npm start` as the start command.
+3. Add `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, and the email credentials in the Render environment settings. Render supplies `PORT`; do not hard-code it.
+4. Set the Render health check path to `/`. The API returns a small health response there.
+5. Choose a Render region close to the MongoDB deployment to reduce database round-trip time. Use an SMTP provider with a nearby mail endpoint where possible.
+6. Add the deployed frontend's exact origin to `allowedOrigins` in `backend/server.js`, then redeploy.
+
+The backend reuses a small MongoDB connection pool and pooled SMTP connections. Quotation messages to the client and developer are sent concurrently. These changes reduce application and connection overhead, but cannot eliminate provider latency. Verify the selected Render plan permits outbound SMTP on your provider's port; if it does not, use a mail provider with a supported HTTP API (the current mailer uses SMTP). Plans that spin down idle services can still have a platform cold start on the next request; use an always-on instance to avoid idle spin-down rather than relying on application code to keep it warm.
+
 ## Troubleshooting
 
 | Symptom | Checks |

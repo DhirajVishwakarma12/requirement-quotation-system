@@ -33,4 +33,9 @@ const projectSchema = new mongoose.Schema({
   status: { type: String, enum: ['submitted', 'discussion', 'confirmed', 'in-progress', 'completed'], default: 'submitted' },
   currentVersion: { type: Number, default: 0 }
 }, { timestamps: true });
+
+projectSchema.index({ client: 1, createdAt: -1 });
+projectSchema.index({ developer: 1, createdAt: -1 });
+projectSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model('Project', projectSchema);

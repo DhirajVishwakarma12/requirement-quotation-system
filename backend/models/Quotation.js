@@ -25,4 +25,5 @@ const quotationSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+quotationSchema.index({ project: 1, createdAt: -1 });
 module.exports = mongoose.model("Quotation", quotationSchema);
