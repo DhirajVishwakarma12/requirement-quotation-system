@@ -41,6 +41,16 @@ app.use(cookieParser());
 // Connect to MongoDB for every serverless invocation.
 // connectDB must reuse an existing connection/promise.
 app.use(async (req, res, next) => {
+  const hasBearerToken = /^Bearer\s/i.test(req.get("authorization") || "");
+  if (
+    req.method === "GET" &&
+    req.path === "/api/auth/me" &&
+    !req.cookies?.token &&
+    !hasBearerToken
+  ) {
+    return next();
+  }
+
   try {
     await connectDB();
     next();
