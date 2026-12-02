@@ -51,7 +51,6 @@ function createSession(user, res) {
     expiresIn: '7d',
     issuer: JWT_ISSUER,
     audience: JWT_AUDIENCE,
-    subject: String(user._id),
   });
   res.set('Cache-Control', 'no-store');
   res.cookie('token', token, { ...sessionCookieOptions, maxAge: 7 * 86400000 });
