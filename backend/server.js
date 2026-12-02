@@ -6,8 +6,7 @@ const connectDB = require("./config/db");
 const app = express();
 
 const allowedOrigins = [
-  "https://requirement-quotation-system-31ny5k0u6-paradox16.vercel.app",
-  "https://requirement-quotation-system.vercel.app",
+  "https://requirement-quotation-system-hm8d-eg747eupa-paradox16.vercel.app",
   "http://localhost:5173",
 ];
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
