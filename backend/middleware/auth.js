@@ -45,7 +45,13 @@ async function authenticate(req, res, next, optional) {
       if (optional) return next();
       return res.status(401).json({ message: 'Session has been revoked' });
     }
-    req.user = await User.findById(decoded.id).select('-password').lean();
+    const userId = decoded.sub || decoded.id;
+    if (typeof userId !== 'string' || !userId) {
+      logAuthDiagnostic(req, 'session_subject_missing');
+      if (optional) return next();
+      return res.status(401).json({ message: 'Invalid or expired token' });
+    }
+    req.user = await User.findById(userId).select('-password').lean();
     if (!req.user) {
       logAuthDiagnostic(req, 'session_user_not_found');
       if (optional) return next();
