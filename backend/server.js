@@ -10,7 +10,6 @@ const app = express();
 
 const allowedOrigins = [
   "https://requirement-quotation-system.vercel.app",
-  "https://requirement-quotation-system-hm8d-eg747eupa-paradox16.vercel.app",
   "http://localhost:5173",
 ];
 
@@ -30,6 +29,9 @@ app.use(
       callback(new Error("CORS origin not allowed"));
     },
     credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    optionsSuccessStatus: 204,
   }),
 );
 

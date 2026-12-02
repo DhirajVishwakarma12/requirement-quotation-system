@@ -238,9 +238,9 @@ For Gmail, enable 2-Step Verification and create an App Password. Keep all mail 
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_URL` | Optional API base URL. Leave unset to use same-origin `/api` and the rewrite in `frontend/vercel.json`; set it to `https://your-backend-host.example/api` when the API is deployed separately. |
+| `VITE_API_URL` | API base URL. Production uses `https://requirement-quotation-system-hm8d-i32vkplnp-paradox16.vercel.app/api`; local development can leave it unset to use the Vite `/api` proxy. |
 
-For local development or when the API is deployed separately (including as a Vercel serverless backend), set `VITE_API_URL`:
+For local development or when using a different API deployment, set `VITE_API_URL`:
 
 ```env
 VITE_API_URL=https://your-backend-host.example/api
@@ -354,7 +354,7 @@ Important project statuses are `submitted`, `discussion`, `confirmed`, `in-progr
 ### Application security behavior
 
 - Passwords are hashed with bcrypt; session JWTs are stored in an HTTP-only cookie and expire after seven days.
-- The session cookie is HTTP-only, named `token`, and expires after seven days. Production uses `SameSite=None; Secure` for the Vercel-to-Render cross-site API; local development uses `SameSite=Lax`.
+- The session cookie is HTTP-only, named `token`, and expires after seven days. Production uses `SameSite=None; Secure` for cross-origin HTTPS API requests; local development uses `SameSite=Lax`.
 - Axios sends credentials on every API request. The API disables caching for `/api/auth/me`, and checks the exact `Origin` on cookie-authenticated state-changing requests.
 - OTP values are short-lived, attempt-limited, and stored as HMAC hashes; the active challenge token is required to verify or resend.
 - Project routes validate role and project ownership/assignment on the server. Hiding a button in React is not an authorization control.
@@ -364,12 +364,13 @@ Important project statuses are `submitted`, `discussion`, `confirmed`, `in-progr
 ### Production checklist
 
 1. Use managed MongoDB with a restricted network policy and a production connection string.
-2. Set `NODE_ENV=production`, `PORT`, `MONGO_URI`, and a strong unique `JWT_SECRET` in the backend’s secret manager.
+2. Set `MONGO_URI` and a strong unique `JWT_SECRET` in the backend's secret manager. Vercel supplies `NODE_ENV=production` for production deployments; verify that value so production cookies are secure.
 3. Configure Gmail with an App Password or configure the SMTP host, port, secure mode, and credentials for the chosen provider.
-4. Deploy the frontend to Vercel with `frontend/vercel.json`; its `/api` rewrite proxies requests to the Render API through the frontend origin. Do not set `VITE_API_URL` to the Render URL for this deployment.
-5. Add the deployed frontend’s exact origin to `allowedOrigins` in `backend/server.js`; keep credentialed CORS enabled only for trusted origins.
-6. Use HTTPS and keep the CORS origin list exact. The Vercel rewrite makes the browser session cookie first-party on the Vercel origin, avoiding browser third-party-cookie restrictions; the backend still sets an HTTP-only `Secure` cookie.
-7. Create admin/developer users through a trusted staff process. Do not expose public role selection.
+4. Deploy the frontend to Vercel with `frontend/` as its Root Directory. Its production build uses `VITE_API_URL` from `frontend/.env.production` to call the backend directly.
+5. Deploy the backend to Vercel with `backend/` as its Root Directory and make the production deployment publicly accessible; Vercel Deployment Protection must not intercept browser API requests.
+6. The backend CORS allowlist includes the exact production frontend origin and `http://localhost:5173`. Keep credentialed CORS enabled only for these trusted origins.
+7. Use HTTPS. The backend sets an HTTP-only, Secure cookie with `SameSite=None`; Axios sends it using `withCredentials`.
+8. Create admin/developer users through a trusted staff process. Do not expose public role selection.
 
 The current CORS allowlist is configured in source, not loaded from an environment variable. Review and update it for each deployment.
 
@@ -385,10 +386,12 @@ The current CORS allowlist is configured in source, not loaded from an environme
 ### Deploying the backend on Vercel
 
 1. Create a separate Vercel project with the repository's `backend/` directory as its Root Directory.
-2. Set `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`, and the email settings in the Vercel project's environment variables.
-3. Vercel routes `/api/*` to `backend/api/[...path].js`, which exports the existing Express app and establishes a cached MongoDB connection. The app mounts auth once at `/api/auth`; do not add another `/api` prefix in the function.
-4. Set `VITE_API_URL` in the frontend Vercel project to `https://your-backend-project.vercel.app/api` and redeploy. The frontend Axios client continues to send credentials; the backend CORS allowlist must include the exact frontend origin.
-5. Production session cookies use `HttpOnly`, `Secure`, and `SameSite=None` for cross-origin HTTPS requests.
+2. Set `MONGO_URI` and `JWT_SECRET`. Vercel supplies `NODE_ENV=production` on Production; verify the runtime value. Configure email credentials if registration or quotation emails are enabled.
+3. Keep `backend/vercel.json` routing requests to `server.js`. That file exports the Express app and only calls `app.listen()` for local direct execution. It mounts auth once at `/api/auth`; do not add a second `/api` prefix.
+4. `backend/config/db.js` caches an in-flight connection and reuses the established MongoDB connection across serverless invocations in a warm function.
+5. In the backend Vercel project, turn off Deployment Protection for the public production API (or otherwise make the production API publicly callable). Protected deployment requests are answered by Vercel before Express and cannot be fixed by Express CORS code.
+6. Set `VITE_API_URL=https://requirement-quotation-system-hm8d-i32vkplnp-paradox16.vercel.app/api` in the frontend Vercel project's Production environment and redeploy. The checked-in `frontend/.env.production` provides the same URL for production builds.
+7. The frontend Axios instance uses `withCredentials: true`. Production cookies use `HttpOnly`, `Secure`, and `SameSite=None`; CORS allows the exact frontend origin with credentials.
 
 The backend reuses a small MongoDB connection pool and pooled SMTP connections. Quotation messages to the client and developer are sent concurrently. These changes reduce application and connection overhead, but cannot eliminate provider latency. Verify the selected Render plan permits outbound SMTP on your provider's port; if it does not, use a mail provider with a supported HTTP API (the current mailer uses SMTP). Plans that spin down idle services can still have a platform cold start on the next request; use an always-on instance to avoid idle spin-down rather than relying on application code to keep it warm.
 
@@ -396,10 +399,10 @@ The backend reuses a small MongoDB connection pool and pooled SMTP connections. 
 
 | Symptom | Checks |
 |---|---|
-| `404` on `/auth/login` or `/auth/register` | The API paths include `/api` (for example `/api/auth/login`). On Vercel, verify `frontend/vercel.json` is deployed and do not set `VITE_API_URL` to the Render URL. Locally, restart Vite so its `/api` proxy is loaded. |
+| `404` on `/auth/login` or `/auth/register` | The API paths include `/api` (for example `/api/auth/login`). Verify the backend Vercel project uses `backend/` as its Root Directory and that `backend/vercel.json` routes to `server.js`. |
 | `/api/auth/me` returns `{ "user": null }` | This is the expected response when there is no valid session. Sign in to obtain a session cookie. |
-| Protected project API returns `401` | Sign in again; confirm the `token` cookie is stored for the Vercel origin, Axios includes credentials, the exact frontend origin is allowlisted, and the Vercel `/api` rewrite targets the Render backend. Check Render logs for safe `auth-diagnostic` and `request-diagnostic` events. |
-| CORS error | Confirm the frontend origin exactly matches an entry in `allowedOrigins`; scheme, hostname, and port must match. |
+| Protected project API returns `401` | First check whether Vercel Deployment Protection intercepted the request. Otherwise confirm the `token` cookie is stored for the backend origin, Axios includes credentials, and the API returned a normal JSON authentication response. |
+| CORS error | Confirm the frontend origin exactly matches an entry in `allowedOrigins`; scheme, hostname, and port must match. Confirm the preflight reaches Express rather than a Vercel protection page. |
 | Backend exits during startup | Check MongoDB availability and `MONGO_URI`, then review the backend terminal for the connection error. |
 | Verification or quotation email does not arrive | Check SMTP host/port/TLS/credentials, the backend logs, and the recipient’s spam folder. Provider acceptance does not guarantee inbox delivery. |
 | Frontend shows stale settings after an environment change | Restart Vite during development; rebuild and redeploy after changing frontend configuration. |

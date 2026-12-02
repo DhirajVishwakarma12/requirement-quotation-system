@@ -5,6 +5,7 @@
 .env
 .env.*
 !.env.example
+!/frontend/.env.production
 
 # Frontend build output and tool caches
 /frontend/dist/
