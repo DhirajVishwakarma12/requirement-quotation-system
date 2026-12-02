@@ -238,9 +238,9 @@ For Gmail, enable 2-Step Verification and create an App Password. Keep all mail 
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_URL` | Optional API base URL for local development or a separately hosted frontend. Vercel production builds use same-origin `/api` and the rewrite in `frontend/vercel.json`. |
+| `VITE_API_URL` | Optional API base URL. Leave unset to use same-origin `/api` and the rewrite in `frontend/vercel.json`; set it to `https://your-backend-host.example/api` when the API is deployed separately. |
 
-For local development or a non-Vercel frontend hosted separately from the backend, set `VITE_API_URL`:
+For local development or when the API is deployed separately (including as a Vercel serverless backend), set `VITE_API_URL`:
 
 ```env
 VITE_API_URL=https://your-backend-host.example/api
@@ -381,6 +381,14 @@ The current CORS allowlist is configured in source, not loaded from an environme
 4. Set the Render health check path to `/`. The API returns a small health response there.
 5. Choose a Render region close to the MongoDB deployment to reduce database round-trip time. Use an SMTP provider with a nearby mail endpoint where possible.
 6. Add the deployed frontend's exact origin to `allowedOrigins` in `backend/server.js`, then redeploy.
+
+### Deploying the backend on Vercel
+
+1. Create a separate Vercel project with the repository's `backend/` directory as its Root Directory.
+2. Set `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`, and the email settings in the Vercel project's environment variables.
+3. Vercel routes `/api/*` to `backend/api/[...path].js`, which exports the existing Express app and establishes a cached MongoDB connection. The app mounts auth once at `/api/auth`; do not add another `/api` prefix in the function.
+4. Set `VITE_API_URL` in the frontend Vercel project to `https://your-backend-project.vercel.app/api` and redeploy. The frontend Axios client continues to send credentials; the backend CORS allowlist must include the exact frontend origin.
+5. Production session cookies use `HttpOnly`, `Secure`, and `SameSite=None` for cross-origin HTTPS requests.
 
 The backend reuses a small MongoDB connection pool and pooled SMTP connections. Quotation messages to the client and developer are sent concurrently. These changes reduce application and connection overhead, but cannot eliminate provider latency. Verify the selected Render plan permits outbound SMTP on your provider's port; if it does not, use a mail provider with a supported HTTP API (the current mailer uses SMTP). Plans that spin down idle services can still have a platform cold start on the next request; use an always-on instance to avoid idle spin-down rather than relying on application code to keep it warm.
 
